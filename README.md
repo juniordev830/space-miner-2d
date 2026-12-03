@@ -17,7 +17,7 @@
 Requer **Node.js 20.19+**:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -34,7 +34,7 @@ npm run build
 - `src/rules.mjs`: cálculos e regras independentes do renderizador.
 - `src/style.css`: HUD visual.
 - `tests/rules.test.mjs`: testes com o Node Test Runner.
-- `.github/workflows/ci.yml`: execução de testes e build via GitHub Actions.
+- `.github/workflows/ci.yml`: instalação pelo lockfile, auditoria, testes e build via GitHub Actions.
 
 **Limitações:** demonstração local, sem salvamento de progresso, áudio ou controles de toque nesta primeira versão. Visual autoral composto por formas geométricas. O projeto ainda não foi testado em todos os navegadores/dispositivos.
 
