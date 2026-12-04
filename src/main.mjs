@@ -1,5 +1,5 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import { clamp, distance, inMiningRange, mineHit, canUpgrade } from './rules.mjs';
+import { keepOnAxis, spawnOnAxis, distance, inMiningRange, mineHit, canUpgrade } from './rules.mjs';
 import { advanceCombo, awardMiningCombo, formatCombo, comboHudLabel } from './combo.mjs';
 import './style.css';
 
@@ -47,9 +47,8 @@ function refreshHud(message) {
 
 function createRock() {
   const radius = 17 + Math.random() * 18;
-  const padding = 115;
-  const x = Math.random() * Math.max(1, app.screen.width - padding * 2) + padding;
-  const y = Math.random() * Math.max(1, app.screen.height - padding * 2) + padding;
+  const x = spawnOnAxis(app.screen.width, radius, Math.random());
+  const y = spawnOnAxis(app.screen.height, radius, Math.random());
   const rock = { x, y, radius, durability: Math.ceil(radius / 9) + 1, view: new Graphics() };
   rock.view.poly([-radius, -radius * 0.35, -radius * 0.24, -radius, radius * 0.68, -radius * 0.72, radius, radius * 0.25, radius * 0.3, radius, -radius * 0.7, radius * 0.62]).fill(0x566883);
   rock.view.circle(-radius * 0.16, -radius * 0.14, radius * 0.24).fill(0xa3c8db);
@@ -119,7 +118,20 @@ ship.position.set(app.screen.width * 0.5, app.screen.height * 0.5);
 for (let i = 0; i < 12; i += 1) createRock();
 refreshHud();
 
+let fieldWidth = app.screen.width;
+let fieldHeight = app.screen.height;
 app.ticker.add((ticker) => {
+  const { width, height } = app.screen;
+  if (width !== fieldWidth || height !== fieldHeight) {
+    fieldWidth = width;
+    fieldHeight = height;
+    ship.position.set(keepOnAxis(ship.x, width, 18), keepOnAxis(ship.y, height, 20));
+    for (const rock of rocks) {
+      rock.x = keepOnAxis(rock.x, width, rock.radius);
+      rock.y = keepOnAxis(rock.y, height, rock.radius);
+      rock.view.position.set(rock.x, rock.y);
+    }
+  }
   const dt = Math.min(ticker.deltaTime, 2);
   state.cooldown = Math.max(0, state.cooldown - ticker.deltaMS / 1000);
   const lastComboLabel = comboHudLabel(state.combo);
@@ -131,8 +143,8 @@ app.ticker.add((ticker) => {
     const norm = Math.hypot(dx, dy);
     dx /= norm;
     dy /= norm;
-    ship.x = clamp(ship.x + dx * SHIP_SPEED * dt, 18, Math.max(18, app.screen.width - 18));
-    ship.y = clamp(ship.y + dy * SHIP_SPEED * dt, 18, Math.max(18, app.screen.height - 18));
+    ship.x = keepOnAxis(ship.x + dx * SHIP_SPEED * dt, width, 18);
+    ship.y = keepOnAxis(ship.y + dy * SHIP_SPEED * dt, height, 20);
     ship.rotation = Math.atan2(dy, dx) + Math.PI / 2;
   }
   if (keys.has(' ')) mineNearest();

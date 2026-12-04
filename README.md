@@ -7,7 +7,7 @@
 **Status:** MVP inicial de jogo no navegador, com gráficos feitos em **PixiJS 8** e empacotamento pelo Vite.
 
 ### Funcionalidades atuais
-- Nave pilotável com WASD/setas, asteroides gerados na área de jogo.
+- Nave pilotável com WASD/setas, asteroides gerados na área de jogo. Ao redimensionar a janela, a nave e as rochas continuam no campo visível, sem perder a mineração já feita.
 - Mineração de curta distância (Espaço), coleta de minério e regeneração de asteroides.
 - Melhoria de potência do laser (U), gastando cinco minérios.
 - Objetivo de coletar 25 minérios no total e opção para reiniciar (R).

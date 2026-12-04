@@ -5,6 +5,29 @@ export function clamp(value, low, high) {
   }
   return Math.max(low, Math.min(high, value));
 }
+function axisBounds(size, padding) {
+  if (!Number.isFinite(size) || size < 0 || !Number.isFinite(padding) || padding < 0) {
+    throw new RangeError('Invalid playfield bounds');
+  }
+  const edge = Math.min(size / 2, padding);
+  return [edge, size - edge];
+}
+
+export function keepOnAxis(position, size, padding) {
+  const [low, high] = axisBounds(size, padding);
+  return clamp(position, low, high);
+}
+
+export function spawnOnAxis(size, radius, roll) {
+  const padding = Math.max(radius, Math.min(115, size / 4));
+  const [low, high] = axisBounds(size, padding);
+  if (!Number.isFinite(roll) || roll < 0 || roll > 1 ||
+      !Number.isFinite(radius) || radius < 0) {
+    throw new RangeError('Invalid rock radius or spawn roll');
+  }
+  return low + (high - low) * roll;
+}
+
 export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
