@@ -99,6 +99,20 @@ npm run demo
 
 O workflow `.github/workflows/mining-tests.yml` executa os testes no PR. Movimento da nave, mapa, colisões, sprites, estações visuais e upgrades permanecem no planejamento.
 
+### Exportar e restaurar o inventário da demonstração
+
+Salve um exemplo com minério e créditos fictícios, depois carregue o arquivo pela
+entrada padrão para validar e exibir o inventário reconstruído:
+
+```sh
+node bin/demo.js --exportar-inventario > inventario-exemplo.json
+node bin/demo.js --restaurar-inventario < inventario-exemplo.json
+```
+
+O snapshot JSON contém apenas capacidade, carga e saldo do núcleo de terminal.
+A restauração lê até 1 MiB e não escreve arquivos. Isso não salva a partida
+visual, nem asteroides, posições ou combos.
+
 ## Código e roteiro de estudo
 
 Como testar o limite de tempo de um combo sem esperar em tempo real? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
