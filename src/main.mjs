@@ -100,6 +100,8 @@ function mineNearest() {
 }
 
 window.addEventListener('keydown', (event) => {
+  // Let the browser keep its shortcuts, without triggering gameplay.
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
   keys.add(key);

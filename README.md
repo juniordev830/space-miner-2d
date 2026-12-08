@@ -13,6 +13,8 @@
 - Objetivo de coletar 25 minérios no total e opção para reiniciar (R).
 - HUD responsivo e testes unitários das regras sem dependência do navegador.
 
+Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério.
+
 ### Executar
 Requer **Node.js 20.19+**:
 
