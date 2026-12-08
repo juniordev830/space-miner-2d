@@ -58,4 +58,35 @@ function entregar(nave, precos) {
     credito
   });
 }
-module.exports={criarNave,criarAsteroide,cargaTotal,coletar,entregar};
+function snapshotInventario(nave) {
+  return {versao: 1, capacidade: nave.capacidade, saldo: nave.saldo, carga: Object.entries(nave.carga)};
+}
+
+function restaurarInventario(snapshot) {
+  if (!snapshot || snapshot.versao !== 1 || !Array.isArray(snapshot.carga))
+    throw new TypeError("Formato ou versão inválida.");
+  if (!Number.isSafeInteger(snapshot.capacidade))
+    throw new RangeError("Capacidade inválida.");
+  const nave = criarNave(snapshot.capacidade);
+  if (!Number.isSafeInteger(snapshot.saldo) || snapshot.saldo < 0)
+    throw new RangeError("Saldo inválido.");
+
+  const carga = Object.create(null);
+  let total = 0;
+  for (const par of snapshot.carga) {
+    if (!Array.isArray(par) || par.length !== 2)
+      throw new TypeError("Par de mineral e quantidade inválido.");
+    const [mineral, quantidade] = par;
+    const chave = nome(mineral, "Mineral");
+    if (chave !== mineral || Object.hasOwn(carga, chave))
+      throw new RangeError("Mineral inválido ou repetido.");
+    positivo(quantidade, "Quantidade");
+    if (quantidade > nave.capacidade - total)
+      throw new RangeError("Capacidade de carga excedida.");
+    carga[chave] = quantidade;
+    total += quantidade;
+  }
+  return Object.freeze({...nave, carga: Object.freeze(carga), saldo: snapshot.saldo});
+}
+
+module.exports={criarNave,criarAsteroide,cargaTotal,coletar,entregar,snapshotInventario,restaurarInventario};
