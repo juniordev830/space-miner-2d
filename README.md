@@ -51,6 +51,41 @@ O indicador no HUD apresenta o multiplicador atual e o tempo restante; não exis
 
 A barra de combo agora informa também quanto minério extra será recebido ao quebrar o **próximo** asteroide antes de acabar o tempo. O valor é calculado pelas regras determinísticas de recompensa, respeitando o limite máximo do multiplicador e sem modificar o estado da partida; a prévia só considera o bônus, não o minério base de cada rocha.
 
+## Mapa de arquitetura
+
+```mermaid
+flowchart TD
+    subgraph WEB["Jogo no navegador · PixiJS"]
+        html("Controles e HUD<br/>index.html")
+        scene("Cena e loop<br/>src/main.mjs")
+        css("Estilo do painel<br/>src/style.css")
+        html -->|"carrega a cena e recebe o estado"| scene
+        scene -->|"importa estilos"| css
+    end
+    subgraph RULES["Regras do jogo web · JavaScript"]
+        mining("Movimento e mineração<br/>src/rules.mjs")
+        combos("Combo e bônus<br/>src/combo.mjs")
+    end
+    subgraph CLI["Demonstração independente · Node.js"]
+        demo("Exemplo no terminal<br/>bin/demo.js")
+        engine("Mineração e inventário<br/>src/mineracao.js")
+        demo -->|"executa a simulação"| engine
+    end
+    scene -->|"verifica alcance, colisão e melhorias"| mining
+    scene -->|"calcula recompensas e atualiza a prévia"| combos
+    class html,scene,css ui
+    class mining,combos model
+    class demo,engine sim
+
+    classDef ui fill:#DDEBFA,stroke:#45648B,color:#14283C
+    classDef model fill:#DCF0E4,stroke:#426C54,color:#173529
+    classDef sim fill:#F3E9D7,stroke:#796342,color:#382913
+```
+
+Código: [Cena PixiJS](src/main.mjs) · [regras web](src/rules.mjs) · [combos](src/combo.mjs) · [demonstração Node.js](bin/demo.js) · [modelo do terminal](src/mineracao.js).
+
+O núcleo do terminal não é chamado pelo jogo no navegador.
+
 ## Núcleo de mineração no terminal
 
 Jogo espacial 2D **planejado**, com exploração de setores, coleta de minérios e evolução de naves.
