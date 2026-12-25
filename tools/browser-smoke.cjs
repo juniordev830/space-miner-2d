@@ -41,6 +41,16 @@ const assert=require('node:assert/strict');
    // the player reads the HUD. Both keyboard and pointer/accessible button
    // activation are exercised on every viewport.
    const pause=page.getByRole('button',{name:'Pausa da missão'});
+   // Losing focus must suspend an active mission even if still visible.
+   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+   assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   const interrupted=await page.locator('#combo').textContent();
+   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await page.waitForTimeout(1200);
+   assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('#combo').textContent(),interrupted);
+   await pause.click();
+   assert.equal(await pause.getAttribute('aria-pressed'),'false');
    if(size.width<600) await pause.tap(); else await page.keyboard.press('p');
    assert.equal(await pause.getAttribute('aria-pressed'),'true');
    const paused={ore:await page.locator('#ore').textContent(),total:await page.locator('#total').textContent(),
