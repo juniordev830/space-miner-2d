@@ -31,3 +31,6 @@ body { display: grid; grid-template: minmax(0, 1fr) auto / minmax(220px, 310px) 
   #status { min-height: 0; margin: 3px 0; padding: 4px 8px; }
   .controls { gap: 4px; }
 }
+
+.controls button[aria-pressed="true"] { background: #235779; border-color: #fff; }
+#pause { min-width: 92px; }

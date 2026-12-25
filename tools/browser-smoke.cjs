@@ -37,6 +37,26 @@ const assert=require('node:assert/strict');
    }else await page.keyboard.down(' ');
    await page.waitForFunction(()=>Number(document.querySelector('#ore').textContent)>=5,{},{timeout:30000});
    if(size.width<600)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up(' ');
+   // The pause must preserve the live combo and all mining progress while
+   // the player reads the HUD. Both keyboard and pointer/accessible button
+   // activation are exercised on every viewport.
+   const pause=page.getByRole('button',{name:'Pausa da missão'});
+   if(size.width<600) await pause.tap(); else await page.keyboard.press('p');
+   assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   const paused={ore:await page.locator('#ore').textContent(),total:await page.locator('#total').textContent(),
+     combo:await page.locator('#combo').textContent(),laser:await page.locator('#laser').textContent()};
+   assert(await page.getByRole('button',{name:'Minerar'}).isDisabled());
+   assert(await page.getByRole('button',{name:'Direita'}).isDisabled());
+   assert(await page.locator('#upgrade').isDisabled());
+   await page.locator('canvas').click();
+   await page.keyboard.press('Space');await page.keyboard.press('u');await page.keyboard.press('ArrowRight');
+   await page.waitForTimeout(2200);
+   for(const [field,value] of Object.entries(paused)) assert.equal(await page.locator('#'+field).textContent(),value);
+   if(size.width<600) await pause.tap(); else { await pause.focus(); await page.keyboard.press('Enter'); }
+   assert.equal(await pause.getAttribute('aria-pressed'),'false');
+   assert(!(await page.getByRole('button',{name:'Minerar'}).isDisabled()));
+   await page.waitForTimeout(350);
+   assert.equal(await page.locator('#ore').textContent(),paused.ore);
    await page.locator('#upgrade').click();
    assert.equal(await page.locator('#laser').textContent(),'Nível 2');
    await page.keyboard.press('Control+u');
@@ -48,9 +68,9 @@ const assert=require('node:assert/strict');
    const ore=await page.locator('#ore').textContent(), total=await page.locator('#total').textContent();
    await page.keyboard.press('u');await page.keyboard.press('Space');await page.waitForTimeout(350);
    assert.equal(await page.locator('#ore').textContent(),ore);assert.equal(await page.locator('#total').textContent(),total);
-   assert(await page.locator('#upgrade').isDisabled());assert.deepEqual(errors,[]);
+   assert(await page.locator('#upgrade').isDisabled());assert(await pause.isDisabled());assert.deepEqual(errors,[]);
    await page.getByRole('button',{name:'Reiniciar'}).click(); await page.locator('canvas').waitFor();
-   assert.equal(await page.locator('#ore').textContent(),'0');assert.equal(await page.locator('#total').textContent(),'0 / 25');
+   assert.equal(await page.locator('#ore').textContent(),'0');assert.equal(await page.locator('#total').textContent(),'0 / 25');assert.equal(await pause.getAttribute('aria-pressed'),'false');
    console.log(size.width,size.height,'PASS', data.canvas.width,data.canvas.height);
    await context.close();
   }

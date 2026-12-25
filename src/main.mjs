@@ -28,7 +28,7 @@ field.addChild(ship);
 
 const input = createInput();
 const state = {
-  ore: 0, total: 0, laser: 1, cooldown: 0, complete: false,
+  ore: 0, total: 0, laser: 1, cooldown: 0, complete: false, paused: false,
   combo: { streak: 0, secondsRemaining: 0 }
 };
 const rocks = [];
@@ -38,6 +38,8 @@ const laserEl = document.querySelector('#laser');
 const comboEl = document.querySelector('#combo');
 const statusEl = document.querySelector('#status');
 const upgradeEl = document.querySelector('#upgrade');
+const pauseEl = document.querySelector('#pause');
+const holdButtons = [...document.querySelectorAll('[data-hold]')];
 const SHIP_SPEED = 4.1;
 const MINE_RANGE = 115;
 const GOAL = 25;
@@ -47,7 +49,10 @@ function refreshHud(message) {
   totalEl.textContent = `${state.total} / ${GOAL}`;
   laserEl.textContent = `Nível ${state.laser}`;
   comboEl.textContent = comboHudLabel(state.combo);
-  upgradeEl.disabled = state.complete || !canUpgrade(state.ore);
+  upgradeEl.disabled = state.complete || state.paused || !canUpgrade(state.ore);
+  pauseEl.disabled = state.complete;
+  pauseEl.setAttribute('aria-pressed', String(state.paused));
+  for (const button of holdButtons) button.disabled = state.complete || state.paused;
   if (message && statusEl.textContent !== message) statusEl.textContent = message;
 }
 
@@ -65,7 +70,7 @@ function createRock() {
 }
 
 function mineNearest() {
-  if (state.cooldown > 0 || state.complete) return;
+  if (state.cooldown > 0 || state.complete || state.paused) return;
   let closest = null;
   let closestDistance = Infinity;
   for (const rock of rocks) {
@@ -107,11 +112,19 @@ function mineNearest() {
 }
 
 function upgrade() {
-  if (!state.complete && canUpgrade(state.ore)) {
+  if (!state.complete && !state.paused && canUpgrade(state.ore)) {
     state.ore -= 5;
     state.laser += 1;
     refreshHud('Laser melhorado! Agora ele quebra asteroides mais rápido.');
   }
+}
+
+function togglePause() {
+  if (state.complete) return;
+  state.paused = !state.paused;
+  input.clear();
+  refreshHud(state.paused ? 'Missão pausada. Pressione P ou Pausa para retomar.'
+    : 'Missão retomada. Aproxime-se dos asteroides para minerar.');
 }
 
 window.addEventListener('keydown', (event) => {
@@ -122,9 +135,11 @@ window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
   if (key === 'r' && !event.repeat) window.location.reload();
+  if (key === 'p' && !event.repeat) { togglePause(); return; }
   if (key === 'u' && !event.repeat) upgrade();
-  if (!state.complete) {
-    input.pressKey(key);
+  if (!state.complete && !state.paused) {
+    // A repeat from a key held before pausing must not restore a cleared input.
+    if (!event.repeat) input.pressKey(key);
     if (key === ' ' && !event.repeat) mineNearest();
   }
 });
@@ -133,10 +148,10 @@ window.addEventListener('blur', () => input.clear());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) input.clear();
 });
-for (const button of document.querySelectorAll('[data-hold]')) {
+for (const button of holdButtons) {
   const key = button.dataset.hold === 'mine' ? ' ' : button.dataset.hold;
   button.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || state.complete) return;
+    if (event.button !== 0 || state.complete || state.paused) return;
     button.setPointerCapture(event.pointerId);
     input.pressPointer(event.pointerId, key);
     // A brief pointer tap should still mine once between animation frames.
@@ -147,13 +162,14 @@ for (const button of document.querySelectorAll('[data-hold]')) {
   }
   button.addEventListener('click', (event) => {
     // Keyboard/screen-reader activation is a single step.
-    if (event.detail !== 0 || state.complete) return;
+    if (event.detail !== 0 || state.complete || state.paused) return;
     if (key === ' ') mineNearest();
     else moveShip(key === 'arrowright' ? 1 : key === 'arrowleft' ? -1 : 0,
                   key === 'arrowdown' ? 1 : key === 'arrowup' ? -1 : 0, 2);
   });
 }
 upgradeEl.addEventListener('click', upgrade);
+pauseEl.addEventListener('click', togglePause);
 document.querySelector('#restart').addEventListener('click', () => window.location.reload());
 
 ship.position.set(app.screen.width * 0.5, app.screen.height * 0.5);
@@ -184,7 +200,7 @@ app.ticker.add((ticker) => {
       rock.view.position.set(rock.x, rock.y);
     }
   }
-  if (state.complete || document.hidden) return;
+  if (state.complete || state.paused || document.hidden) return;
   const dt = Math.min(ticker.deltaTime, 2);
   state.cooldown = Math.max(0, state.cooldown - ticker.deltaMS / 1000);
   const lastComboLabel = comboHudLabel(state.combo);

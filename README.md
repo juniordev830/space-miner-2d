@@ -10,10 +10,10 @@
 - Nave pilotável com WASD/setas, asteroides gerados na área de jogo. Ao redimensionar a janela, a nave e as rochas continuam no campo visível, sem perder a mineração já feita.
 - Mineração de curta distância (Espaço), coleta de minério e regeneração de asteroides.
 - Melhoria de potência do laser (U), gastando cinco minérios.
-- Objetivo de coletar 25 minérios no total e opção para reiniciar (R).
+- Objetivo de coletar 25 minérios no total, opção para reiniciar (R) e pausa/continuação (P).
 - HUD separado do campo, controles por teclado, mouse e toque, e testes unitários das regras sem dependência do navegador.
 
-Use os botões direcionais, Minerar, Melhorar e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, os comandos ativos são liberados. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério.
+Use os botões direcionais, Minerar, Melhorar, Pausa e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, os comandos ativos são liberados. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério. A pausa congela movimento, mineração, melhorias, cooldown e cronômetro do combo, mantendo todo o progresso. O botão tem estado acessível de alternância e os outros controles de jogo ficam desabilitados até retomar. Pressione P ou ative Pausa novamente com toque, mouse, Espaço ou Enter quando o botão estiver em foco. Ao retomar, pressione novamente os comandos de movimento/mineração; entradas anteriores são liberadas. Reiniciar continua disponível durante a pausa.
 
 ### Executar
 Requer **Node.js 20.19+**:
@@ -33,7 +33,7 @@ npm run build
 
 O CI também exercita o pacote estático extraído em Chromium (telas de 320,
 390 e 1280 px), com entrada de toque simulada via protocolo do navegador
-e teclado, incluindo mineração, melhorias, vitória e reinício. Não substitui
+e teclado, incluindo mineração, melhorias, pausa/continuação por teclado e toque com combo preservado, vitória e reinício. Não substitui
 validação em hardware físico.
 
 ### Organização
@@ -61,8 +61,8 @@ A barra de combo agora informa também quanto minério extra será recebido ao q
 ```mermaid
 flowchart TD
     subgraph WEB["Jogo no navegador · PixiJS"]
-        html("Controles e HUD<br/>index.html")
-        scene("Cena e loop<br/>src/main.mjs")
+        html("Controles, pausa e HUD<br/>index.html")
+        scene("Cena, pausa e loop<br/>src/main.mjs")
         css("Layout e controles<br/>src/style.css")
         input("Teclado e ponteiros<br/>src/input.mjs")
         html -->|"encaminha comandos"| input
