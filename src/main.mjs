@@ -144,9 +144,15 @@ window.addEventListener('keydown', (event) => {
   }
 });
 window.addEventListener('keyup', (event) => input.releaseKey(event.key.toLowerCase()));
-window.addEventListener('blur', () => input.clear());
+// A visible window can still lose focus. Suspend the combo clock and retain
+// progress until the player deliberately resumes; repeated events never toggle.
+function pauseForInterruption() {
+  input.clear();
+  if (!state.complete && !state.paused) togglePause();
+}
+window.addEventListener('blur', pauseForInterruption);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) input.clear();
+  if (document.hidden) pauseForInterruption();
 });
 for (const button of holdButtons) {
   const key = button.dataset.hold === 'mine' ? ' ' : button.dataset.hold;
