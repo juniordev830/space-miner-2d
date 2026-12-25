@@ -43,3 +43,5 @@ Arquivos para começar a leitura dos cenários de teste: [test/mineracao.test.js
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml), [.github/workflows/mining-tests.yml](../.github/workflows/mining-tests.yml).
 
 [Voltar ao README](../README.md).
+
+O estado de pausa visual é independente da conclusão. O botão alternável ou P libera entradas ativas e impede movimento, mineração, melhoria e avanço dos temporizadores; retomar preserva o progresso e exige novo comando. O teste Chromium compara HUD durante pausa real em três tamanhos de viewport e verifica retomada e missão concluída.
