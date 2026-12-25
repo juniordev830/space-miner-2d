@@ -11,3 +11,23 @@ h1 span { color: #64e6ff; }
 .help { color: #b6c9df; font-size: 12px; line-height: 1.9; }
 .help b { color: #fff; }
 @media (max-width: 600px) { .hud { left: 12px; top: 12px; padding: 13px; width: 220px; } h1 { font-size: 17px; margin-bottom: 8px; } .stat { padding: 6px 0; } .help { font-size: 11px; } }
+
+/* Give scenery its own rectangle: no HUD can cover an asteroid or the ship. */
+body { display: grid; grid-template: minmax(0, 1fr) auto / minmax(220px, 310px) minmax(0, 1fr); }
+.hud { position: static; width: auto; border-radius: 0; min-height: 0; overflow: auto; pointer-events: auto; }
+#app { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
+.controls { grid-column: 1 / -1; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 6px; background: #07172c; border-top: 1px solid #3bc7f16b; }
+.direction { display: flex; gap: 4px; }
+.controls button { min-width: 44px; min-height: 44px; padding: 6px 10px; background: #123349; color: #eaf9ff; border: 1px solid #57c3df; border-radius: 8px; font: inherit; touch-action: none; }
+.controls button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.controls button:active { background: #235779; }
+.controls button:disabled { opacity: .55; }
+@media (max-width: 600px) {
+  body { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .hud { padding: 6px 12px; max-height: 42vh; }
+  .eyebrow, .help { display: none; }
+  h1 { margin: 0; font-size: 16px; }
+  .stat { padding: 3px 0; font-size: 12px; }
+  #status { min-height: 0; margin: 3px 0; padding: 4px 8px; }
+  .controls { gap: 4px; }
+}

@@ -1,6 +1,6 @@
 {
   "name": "space-miner-2d",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Protótipo de mineração espacial em PixiJS e núcleo de demonstração no terminal",
   "scripts": {
@@ -13,6 +13,7 @@
     "pixi.js": "^8.0.0"
   },
   "devDependencies": {
+    "playwright-core": "1.62.1",
     "vite": "^6.0.0"
   },
   "engines": {
