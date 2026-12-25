@@ -6,7 +6,7 @@ Mineração de asteroides, carga e combos em navegador. main.mjs fecha o ciclo v
 
 **Tecnologias identificadas** · JavaScript, Vite, Node.js, PixiJS.
 
-**Revisão de referência** · `c06f703a8577`.
+**Revisão de referência** · v0.1.1.
 
 ## Mapa do código
 
@@ -16,6 +16,7 @@ Mineração de asteroides, carga e combos em navegador. main.mjs fecha o ciclo v
 | [src/combo.mjs](../src/combo.mjs) | Implementação | `comboExpired`, `advanceCombo`, `awardMiningCombo`, `formatCombo`, `nextComboBonus`, `comboHudLabel` |
 | [src/main.mjs](../src/main.mjs) | Ponto de leitura para entrada ou composição | `refreshHud`, `createRock`, `mineNearest` |
 | [src/mineracao.js](../src/mineracao.js) | Implementação | `positivo`, `nome`, `criarNave`, `criarAsteroide`, `cargaTotal`, `coletar`, `entregar` |
+| [src/input.mjs](../src/input.mjs) | Entrada independente | `createInput` |
 | [src/rules.mjs](../src/rules.mjs) | Implementação | `clamp`, `distance`, `inMiningRange`, `mineHit`, `canUpgrade` |
 | [vite.config.mjs](../vite.config.mjs) | Implementação | — |
 | [index.html](../index.html) | Marcação ou estilos da interface | — |

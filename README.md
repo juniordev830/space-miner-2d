@@ -4,16 +4,16 @@
 
 ## Protótipo visual em PixiJS
 
-**Status:** MVP inicial de jogo no navegador, com gráficos feitos em **PixiJS 8** e empacotamento pelo Vite.
+**Status:** versão local 0.1.1 de jogo arcade no navegador, com gráficos feitos em **PixiJS 8** e empacotamento pelo Vite.
 
 ### Funcionalidades atuais
 - Nave pilotável com WASD/setas, asteroides gerados na área de jogo. Ao redimensionar a janela, a nave e as rochas continuam no campo visível, sem perder a mineração já feita.
 - Mineração de curta distância (Espaço), coleta de minério e regeneração de asteroides.
 - Melhoria de potência do laser (U), gastando cinco minérios.
 - Objetivo de coletar 25 minérios no total e opção para reiniciar (R).
-- HUD responsivo e testes unitários das regras sem dependência do navegador.
+- HUD separado do campo, controles por teclado, mouse e toque, e testes unitários das regras sem dependência do navegador.
 
-Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério.
+Use os botões direcionais, Minerar, Melhorar e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, os comandos ativos são liberados. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério.
 
 ### Executar
 Requer **Node.js 20.19+**:
@@ -31,6 +31,11 @@ npm test
 npm run build
 ```
 
+O CI também exercita o pacote estático extraído em Chromium (telas de 320,
+390 e 1280 px), com entrada de toque simulada via protocolo do navegador
+e teclado, incluindo mineração, melhorias, vitória e reinício. Não substitui
+validação em hardware físico.
+
 ### Organização
 - `src/main.mjs`: cena PixiJS, entrada do usuário e loop principal.
 - `src/rules.mjs`: cálculos e regras independentes do renderizador.
@@ -38,7 +43,7 @@ npm run build
 - `tests/rules.test.mjs`: testes com o Node Test Runner.
 - `.github/workflows/ci.yml`: instalação pelo lockfile, auditoria, testes e build via GitHub Actions.
 
-**Limitações:** demonstração local, sem salvamento de progresso, áudio ou controles de toque nesta primeira versão. Visual autoral composto por formas geométricas. O projeto ainda não foi testado em todos os navegadores/dispositivos.
+**Limitações:** demonstração local, sem salvamento da partida visual ou áudio. Visual autoral composto por formas geométricas. O projeto ainda não foi testado em todos os navegadores/dispositivos físicos. Não é o jogo de exploração de setores e estações planejado no segundo núcleo.
 
 
 ### Combos de mineração (novo)
@@ -58,7 +63,10 @@ flowchart TD
     subgraph WEB["Jogo no navegador · PixiJS"]
         html("Controles e HUD<br/>index.html")
         scene("Cena e loop<br/>src/main.mjs")
-        css("Estilo do painel<br/>src/style.css")
+        css("Layout e controles<br/>src/style.css")
+        input("Teclado e ponteiros<br/>src/input.mjs")
+        html -->|"encaminha comandos"| input
+        input -->|"estado independente"| scene
         html -->|"carrega a cena e recebe o estado"| scene
         scene -->|"importa estilos"| css
     end
@@ -147,6 +155,28 @@ node bin/demo.js --restaurar-inventario < inventario-exemplo.json
 O snapshot JSON contém apenas capacidade, carga e saldo do núcleo de terminal.
 A restauração lê até 1 MiB e não escreve arquivos. Isso não salva a partida
 visual, nem asteroides, posições ou combos.
+
+## Pacote estático local, licença e retorno
+
+```sh
+npm ci
+npm test
+npm run build
+python3 tools/package_release.py space-miner-2d-0.1.1.zip
+python3 -m zipfile -t space-miner-2d-0.1.1.zip
+```
+
+O ZIP contém `web/`, o texto MIT autoral, avisos originais das dependências
+de execução resolvidas no lockfile, avisos Vite/Rollup e inventário de versões,
+mais SHA256SUMS. Não inclui node_modules, credenciais ou áudio. O destino deve
+ser novo; o pacote não sobrescreve um arquivo existente. Extraia em uma pasta
+privada e sirva `web/` por HTTP local (por exemplo, Python
+`python3 -m http.server --bind 127.0.0.1 --directory web 8080`). O build usa
+caminhos relativos, inclusive quando hospedado em subdiretório.
+Conserve o ZIP anterior e seu SHA-256 para voltar à versão anterior; não há
+migração de save visual. O ZIP é preparado localmente, sem publicação.
+As formas geométricas do cenário são desenhadas pelo código. Respeite os
+avisos MIT, ISC e BSD de terceiros, além da licença MIT do projeto.
 
 ## Código e roteiro de estudo
 

@@ -20,3 +20,20 @@ jobs:
         run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
+      - name: Verify reproducible local distribution
+        run: |
+          python3 tools/package_release.py "$RUNNER_TEMP/first.zip"
+          npm run build
+          python3 tools/package_release.py "$RUNNER_TEMP/second.zip"
+          cmp "$RUNNER_TEMP/first.zip" "$RUNNER_TEMP/second.zip"
+          python3 -m zipfile -t "$RUNNER_TEMP/first.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/first.zip" "$RUNNER_TEMP/miner"
+          (cd "$RUNNER_TEMP/miner" && sha256sum -c SHA256SUMS)
+      - name: Play extracted static package in Chromium
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 41881 --bind 127.0.0.1 --directory "$RUNNER_TEMP/miner/web" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in 1 2 3 4 5; do curl --fail --silent http://127.0.0.1:41881/ >/dev/null && break; sleep 1; done
+          node tools/browser-smoke.cjs

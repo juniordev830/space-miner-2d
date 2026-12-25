@@ -1,18 +1,22 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { keepOnAxis, spawnOnAxis, distance, inMiningRange, mineHit, canUpgrade } from './rules.mjs';
 import { advanceCombo, awardMiningCombo, formatCombo, comboHudLabel } from './combo.mjs';
+import { createInput } from './input.mjs';
 import './style.css';
 
 const app = new Application();
-await app.init({ resizeTo: window, background: 0x050d22, antialias: true });
-document.querySelector('#app').appendChild(app.canvas);
+const viewport = document.querySelector('#app');
+await app.init({ resizeTo: viewport, background: 0x050d22, antialias: true });
+viewport.appendChild(app.canvas);
+// Pixi's window resize listener also handles viewport changes via this observer.
+new ResizeObserver(() => app.resize()).observe(viewport);
 
 const field = new Container();
 app.stage.addChild(field);
 
 const starfield = new Graphics();
 for (let i = 0; i < 145; i += 1) {
-  starfield.circle(Math.random() * window.innerWidth, Math.random() * window.innerHeight, Math.random() * 1.4 + 0.4).fill({ color: 0xb1dcff, alpha: Math.random() * 0.6 + 0.18 });
+  starfield.circle(Math.random() * app.screen.width, Math.random() * app.screen.height, Math.random() * 1.4 + 0.4).fill({ color: 0xb1dcff, alpha: Math.random() * 0.6 + 0.18 });
 }
 field.addChild(starfield);
 
@@ -22,7 +26,7 @@ ship.poly([-7, 9, 0, -8, 7, 9]).fill(0x103c63);
 ship.circle(0, 5, 3).fill(0xffffff);
 field.addChild(ship);
 
-const keys = new Set();
+const input = createInput();
 const state = {
   ore: 0, total: 0, laser: 1, cooldown: 0, complete: false,
   combo: { streak: 0, secondsRemaining: 0 }
@@ -33,6 +37,7 @@ const totalEl = document.querySelector('#total');
 const laserEl = document.querySelector('#laser');
 const comboEl = document.querySelector('#combo');
 const statusEl = document.querySelector('#status');
+const upgradeEl = document.querySelector('#upgrade');
 const SHIP_SPEED = 4.1;
 const MINE_RANGE = 115;
 const GOAL = 25;
@@ -42,7 +47,8 @@ function refreshHud(message) {
   totalEl.textContent = `${state.total} / ${GOAL}`;
   laserEl.textContent = `Nível ${state.laser}`;
   comboEl.textContent = comboHudLabel(state.combo);
-  if (message) statusEl.textContent = message;
+  upgradeEl.disabled = state.complete || !canUpgrade(state.ore);
+  if (message && statusEl.textContent !== message) statusEl.textContent = message;
 }
 
 function createRock() {
@@ -88,7 +94,8 @@ function mineNearest() {
     createRock();
     if (state.total >= GOAL) {
       state.complete = true;
-      refreshHud('MISSÃO CONCLUÍDA! Pressione R para jogar novamente.');
+      input.clear();
+      refreshHud('MISSÃO CONCLUÍDA! Pressione R ou Reiniciar para jogar novamente.');
       return;
     }
     const bonusMessage = state.combo.bonusOre > 0
@@ -99,22 +106,55 @@ function mineNearest() {
   }
 }
 
-window.addEventListener('keydown', (event) => {
-  // Let the browser keep its shortcuts, without triggering gameplay.
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-  const key = event.key.toLowerCase();
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
-  keys.add(key);
-  if (event.repeat) return;
-  if (key === 'r') window.location.reload();
-  if (key === 'u' && canUpgrade(state.ore)) {
+function upgrade() {
+  if (!state.complete && canUpgrade(state.ore)) {
     state.ore -= 5;
     state.laser += 1;
     refreshHud('Laser melhorado! Agora ele quebra asteroides mais rápido.');
   }
+}
+
+window.addEventListener('keydown', (event) => {
+  // Keep browser shortcuts and native button activation with Space/Enter.
+  if (event.ctrlKey || event.metaKey || event.altKey) { input.clear(); return; }
+  if (event.defaultPrevented ||
+      (event.target instanceof HTMLButtonElement && [' ', 'Enter'].includes(event.key))) return;
+  const key = event.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+  if (key === 'r' && !event.repeat) window.location.reload();
+  if (key === 'u' && !event.repeat) upgrade();
+  if (!state.complete) {
+    input.pressKey(key);
+    if (key === ' ' && !event.repeat) mineNearest();
+  }
 });
-window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', (event) => input.releaseKey(event.key.toLowerCase()));
+window.addEventListener('blur', () => input.clear());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) input.clear();
+});
+for (const button of document.querySelectorAll('[data-hold]')) {
+  const key = button.dataset.hold === 'mine' ? ' ' : button.dataset.hold;
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || state.complete) return;
+    button.setPointerCapture(event.pointerId);
+    input.pressPointer(event.pointerId, key);
+    // A brief pointer tap should still mine once between animation frames.
+    if (key === ' ') mineNearest();
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(event, (event) => input.releasePointer(event.pointerId));
+  }
+  button.addEventListener('click', (event) => {
+    // Keyboard/screen-reader activation is a single step.
+    if (event.detail !== 0 || state.complete) return;
+    if (key === ' ') mineNearest();
+    else moveShip(key === 'arrowright' ? 1 : key === 'arrowleft' ? -1 : 0,
+                  key === 'arrowdown' ? 1 : key === 'arrowup' ? -1 : 0, 2);
+  });
+}
+upgradeEl.addEventListener('click', upgrade);
+document.querySelector('#restart').addEventListener('click', () => window.location.reload());
 
 ship.position.set(app.screen.width * 0.5, app.screen.height * 0.5);
 for (let i = 0; i < 12; i += 1) createRock();
@@ -122,6 +162,16 @@ refreshHud();
 
 let fieldWidth = app.screen.width;
 let fieldHeight = app.screen.height;
+function moveShip(dx, dy, dt) {
+  if (dx === 0 && dy === 0) return;
+  const norm = Math.hypot(dx, dy);
+  dx /= norm;
+  dy /= norm;
+  ship.x = keepOnAxis(ship.x + dx * SHIP_SPEED * dt, app.screen.width, 18);
+  ship.y = keepOnAxis(ship.y + dy * SHIP_SPEED * dt, app.screen.height, 20);
+  ship.rotation = Math.atan2(dy, dx) + Math.PI / 2;
+}
+
 app.ticker.add((ticker) => {
   const { width, height } = app.screen;
   if (width !== fieldWidth || height !== fieldHeight) {
@@ -134,20 +184,14 @@ app.ticker.add((ticker) => {
       rock.view.position.set(rock.x, rock.y);
     }
   }
+  if (state.complete || document.hidden) return;
   const dt = Math.min(ticker.deltaTime, 2);
   state.cooldown = Math.max(0, state.cooldown - ticker.deltaMS / 1000);
   const lastComboLabel = comboHudLabel(state.combo);
   state.combo = advanceCombo(state.combo, Math.max(0, ticker.deltaMS / 1000));
   if (comboHudLabel(state.combo) !== lastComboLabel) comboEl.textContent = comboHudLabel(state.combo);
-  let dx = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
-  let dy = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'));
-  if (dx !== 0 || dy !== 0) {
-    const norm = Math.hypot(dx, dy);
-    dx /= norm;
-    dy /= norm;
-    ship.x = keepOnAxis(ship.x + dx * SHIP_SPEED * dt, width, 18);
-    ship.y = keepOnAxis(ship.y + dy * SHIP_SPEED * dt, height, 20);
-    ship.rotation = Math.atan2(dy, dx) + Math.PI / 2;
-  }
-  if (keys.has(' ')) mineNearest();
+  const dx = Number(input.active('d') || input.active('arrowright')) - Number(input.active('a') || input.active('arrowleft'));
+  const dy = Number(input.active('s') || input.active('arrowdown')) - Number(input.active('w') || input.active('arrowup'));
+  moveShip(dx, dy, dt);
+  if (input.active(' ')) mineNearest();
 });
