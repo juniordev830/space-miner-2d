@@ -44,6 +44,7 @@ const assert=require('node:assert/strict');
    // Losing focus must suspend an active mission even if still visible.
    await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
    assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   assert.equal(await pause.textContent(),'Retomar');
    const interrupted=await page.locator('#combo').textContent();
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await page.waitForTimeout(1200);
@@ -51,6 +52,7 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#combo').textContent(),interrupted);
    await pause.click();
    assert.equal(await pause.getAttribute('aria-pressed'),'false');
+   assert.equal(await pause.textContent(),'Pausa');
    if(size.width<600) await pause.tap(); else await page.keyboard.press('p');
    assert.equal(await pause.getAttribute('aria-pressed'),'true');
    const paused={ore:await page.locator('#ore').textContent(),total:await page.locator('#total').textContent(),
@@ -70,6 +72,7 @@ const assert=require('node:assert/strict');
      size.width<600 ? restart.tap() : page.keyboard.press('r')
    ]);
    assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   assert.equal(await pause.textContent(),'Retomar');
    for(const [field,value] of Object.entries(paused)) assert.equal(await page.locator('#'+field).textContent(),value);
    if(size.width<600) await pause.tap(); else { await pause.focus(); await page.keyboard.press('Enter'); }
    assert.equal(await pause.getAttribute('aria-pressed'),'false');

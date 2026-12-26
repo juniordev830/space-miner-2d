@@ -52,6 +52,7 @@ function refreshHud(message) {
   upgradeEl.disabled = state.complete || state.paused || !canUpgrade(state.ore);
   pauseEl.disabled = state.complete;
   pauseEl.setAttribute('aria-pressed', String(state.paused));
+  pauseEl.textContent = state.paused ? 'Retomar' : 'Pausa';
   for (const button of holdButtons) button.disabled = state.complete || state.paused;
   if (message && statusEl.textContent !== message) statusEl.textContent = message;
 }
@@ -123,7 +124,7 @@ function togglePause() {
   if (state.complete) return;
   state.paused = !state.paused;
   input.clear();
-  refreshHud(state.paused ? 'Missão pausada. Pressione P ou Pausa para retomar.'
+  refreshHud(state.paused ? 'Missão pausada. Pressione P ou Retomar para continuar.'
     : 'Missão retomada. Aproxime-se dos asteroides para minerar.');
 }
 

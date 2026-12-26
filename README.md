@@ -13,7 +13,7 @@
 - Objetivo de coletar 25 minérios no total, opção para reiniciar (R) e pausa/continuação (P).
 - HUD separado do campo, controles por teclado, mouse e toque, e testes unitários das regras sem dependência do navegador.
 
-Use os botões direcionais, Minerar, Melhorar, Pausa e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, a missão pausa automaticamente e os comandos ativos são liberados. O retorno à janela não retoma a missão nem consome o tempo do combo; é necessário continuar explicitamente. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério. A pausa congela movimento, mineração, melhorias, cooldown e cronômetro do combo, mantendo todo o progresso. O botão tem estado acessível de alternância e os outros controles de jogo ficam desabilitados até retomar. Pressione P ou ative Pausa novamente com toque, mouse, Espaço ou Enter quando o botão estiver em foco. Ao retomar, pressione novamente os comandos de movimento/mineração; entradas anteriores são liberadas. Reiniciar continua disponível durante a pausa. Antes da conclusão, se já houve coleta, R ou Reiniciar solicita confirmação; o jogo pausa e cancelar mantém minério, combo e melhorias até retomar explicitamente. Antes da primeira coleta ou após concluir a missão, o reinício é imediato.
+Use os botões direcionais, Minerar, Melhorar, Pausa e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, a missão pausa automaticamente e os comandos ativos são liberados. O retorno à janela não retoma a missão nem consome o tempo do combo; é necessário continuar explicitamente. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério. A pausa congela movimento, mineração, melhorias, cooldown e cronômetro do combo, mantendo todo o progresso. O botão tem estado acessível de alternância e os outros controles de jogo ficam desabilitados até retomar. Durante a pausa, o botão exibe **Retomar**, inclusive após perda de foco ou cancelamento do reinício; pressione P ou ative esse botão com toque, mouse, Espaço ou Enter quando estiver em foco. O nome acessível estável inclui ambas as ações e o estado pressionado informa a pausa. Ao retomar, pressione novamente os comandos de movimento/mineração; entradas anteriores são liberadas. Reiniciar continua disponível durante a pausa. Antes da conclusão, se já houve coleta, R ou Reiniciar solicita confirmação; o jogo pausa e cancelar mantém minério, combo e melhorias até retomar explicitamente. Antes da primeira coleta ou após concluir a missão, o reinício é imediato.
 
 ### Executar
 Requer **Node.js 20.19+**:
@@ -61,8 +61,8 @@ A barra de combo agora informa também quanto minério extra será recebido ao q
 ```mermaid
 flowchart TD
     subgraph WEB["Jogo no navegador · PixiJS"]
-        html("Controles, pausa e HUD<br/>index.html")
-        scene("Cena, pausa e confirmação de reinício<br/>src/main.mjs")
+        html("Controles Pausa/Retomar e HUD<br/>index.html")
+        scene("Cena, estado da pausa e confirmação de reinício<br/>src/main.mjs")
         css("Layout e controles<br/>src/style.css")
         input("Teclado e ponteiros<br/>src/input.mjs")
         html -->|"encaminha comandos"| input
