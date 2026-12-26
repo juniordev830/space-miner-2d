@@ -62,6 +62,15 @@ const assert=require('node:assert/strict');
    await page.keyboard.press('Space');await page.keyboard.press('u');await page.keyboard.press('ArrowRight');
    await page.waitForTimeout(2200);
    for(const [field,value] of Object.entries(paused)) assert.equal(await page.locator('#'+field).textContent(),value);
+   // Restarting an unfinished mission with mined ore must not discard it
+   // without consent. Exercise a cancelled keyboard or touch request.
+   const restart=page.getByRole('button',{name:'Reiniciar'});
+   await Promise.all([
+     page.waitForEvent('dialog',{timeout:2000}).then(dialog=>dialog.dismiss()),
+     size.width<600 ? restart.tap() : page.keyboard.press('r')
+   ]);
+   assert.equal(await pause.getAttribute('aria-pressed'),'true');
+   for(const [field,value] of Object.entries(paused)) assert.equal(await page.locator('#'+field).textContent(),value);
    if(size.width<600) await pause.tap(); else { await pause.focus(); await page.keyboard.press('Enter'); }
    assert.equal(await pause.getAttribute('aria-pressed'),'false');
    assert(!(await page.getByRole('button',{name:'Minerar'}).isDisabled()));
@@ -81,6 +90,18 @@ const assert=require('node:assert/strict');
    assert(await page.locator('#upgrade').isDisabled());assert(await pause.isDisabled());assert.deepEqual(errors,[]);
    await page.getByRole('button',{name:'Reiniciar'}).click(); await page.locator('canvas').waitFor();
    assert.equal(await page.locator('#ore').textContent(),'0');assert.equal(await page.locator('#total').textContent(),'0 / 25');assert.equal(await pause.getAttribute('aria-pressed'),'false');
+   // Confirm an unfinished mission restart after collecting ore again.
+   if(size.width===390){
+    const touch=await context.newCDPSession(page);
+    const b=await page.getByRole('button',{name:'Minerar'}).boundingBox();
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
+    await page.waitForFunction(()=>Number(document.querySelector('#ore').textContent)>0,{},{timeout:30000});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await Promise.all([page.waitForEvent('dialog').then(d=>d.accept()),restart.tap()]);
+    await page.locator('canvas').waitFor();
+    assert.equal(await page.locator('#total').textContent(),'0 / 25');
+    assert.equal(await pause.getAttribute('aria-pressed'),'false');
+   }
    console.log(size.width,size.height,'PASS', data.canvas.width,data.canvas.height);
    await context.close();
   }

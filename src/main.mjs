@@ -127,6 +127,16 @@ function togglePause() {
     : 'Missão retomada. Aproxime-se dos asteroides para minerar.');
 }
 
+function requestRestart() {
+  if (!state.complete && state.total > 0) {
+    // Preserve all progress, including the live combo timer, while asking.
+    if (!state.paused) togglePause();
+    if (!window.confirm('Reiniciar a missão e descartar o progresso atual?')) return;
+  }
+  input.clear();
+  window.location.reload();
+}
+
 window.addEventListener('keydown', (event) => {
   // Keep browser shortcuts and native button activation with Space/Enter.
   if (event.ctrlKey || event.metaKey || event.altKey) { input.clear(); return; }
@@ -134,7 +144,7 @@ window.addEventListener('keydown', (event) => {
       (event.target instanceof HTMLButtonElement && [' ', 'Enter'].includes(event.key))) return;
   const key = event.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
-  if (key === 'r' && !event.repeat) window.location.reload();
+  if (key === 'r' && !event.repeat) { requestRestart(); return; }
   if (key === 'p' && !event.repeat) { togglePause(); return; }
   if (key === 'u' && !event.repeat) upgrade();
   if (!state.complete && !state.paused) {
@@ -176,7 +186,7 @@ for (const button of holdButtons) {
 }
 upgradeEl.addEventListener('click', upgrade);
 pauseEl.addEventListener('click', togglePause);
-document.querySelector('#restart').addEventListener('click', () => window.location.reload());
+document.querySelector('#restart').addEventListener('click', requestRestart);
 
 ship.position.set(app.screen.width * 0.5, app.screen.height * 0.5);
 for (let i = 0; i < 12; i += 1) createRock();
