@@ -14,7 +14,7 @@ Mineração de asteroides, carga e combos em navegador. main.mjs fecha o ciclo v
 | --- | --- | --- |
 | [bin/demo.js](../bin/demo.js) | Implementação | — |
 | [src/combo.mjs](../src/combo.mjs) | Implementação | `comboExpired`, `advanceCombo`, `awardMiningCombo`, `formatCombo`, `nextComboBonus`, `comboHudLabel` |
-| [src/main.mjs](../src/main.mjs) | Ponto de leitura para entrada ou composição | `refreshHud`, `createRock`, `mineNearest` |
+| [src/main.mjs](../src/main.mjs) | Ponto de leitura para entrada ou composição | `refreshHud`, `createRock`, `mineNearest`, `requestRestart` |
 | [src/mineracao.js](../src/mineracao.js) | Implementação | `positivo`, `nome`, `criarNave`, `criarAsteroide`, `cargaTotal`, `coletar`, `entregar` |
 | [src/input.mjs](../src/input.mjs) | Entrada independente | `createInput` |
 | [src/rules.mjs](../src/rules.mjs) | Implementação | `clamp`, `distance`, `inMiningRange`, `mineHit`, `canUpgrade` |
@@ -45,3 +45,5 @@ Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.ym
 [Voltar ao README](../README.md).
 
 O estado de pausa visual é independente da conclusão. O botão alternável ou P libera entradas ativas e impede movimento, mineração, melhoria e avanço dos temporizadores; retomar preserva o progresso e exige novo comando. O teste Chromium compara HUD durante pausa real em três tamanhos de viewport e verifica retomada e missão concluída.
+
+O reinício de missão inacabada com coleta pausa antes da confirmação; cancelar preserva o HUD e os temporizadores até a retomada explícita. O teste Chromium verifica cancelamento por teclado e toque e confirmação por toque.
