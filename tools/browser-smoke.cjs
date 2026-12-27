@@ -11,6 +11,13 @@ const assert=require('node:assert/strict');
    const data=await page.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect().toJSON();return {canvas:rect('canvas'),hud:rect('.hud'),controls:rect('.controls'),overflow:document.documentElement.scrollWidth>innerWidth, buttons:[...document.querySelectorAll('button')].map(x=>x.getBoundingClientRect().toJSON())}});
    assert(!data.overflow); assert(data.canvas.width>0&&data.canvas.height>0); assert(data.buttons.every(x=>x.width>=44&&x.height>=44)); assert(data.canvas.bottom<=data.controls.top+1);
    assert(size.width<600?data.hud.bottom<=data.canvas.top+1:data.hud.right<=data.canvas.left+1);
+   // The nearest asteroid indicator must agree with the actual mining rule.
+   await page.waitForFunction(()=>document.querySelector('#nearby')?.textContent==='Ao alcance', {}, {timeout:3000});
+   const nearbyVisible=await page.locator('#nearby').evaluate(el=>{
+     const b=el.getBoundingClientRect(), hud=el.closest('.hud').getBoundingClientRect();
+     return b.left>=hud.left && b.right<=hud.right && b.top>=hud.top && b.bottom<=hud.bottom;
+   });
+   assert(nearbyVisible, 'Asteroid hint must fit inside the visible HUD');
    // The initial field has deterministic center rocks; movement away from them
    // must make the mining action fail, before resetting to the initial scene.
    if (size.width < 600) {
@@ -27,6 +34,7 @@ const assert=require('node:assert/strict');
     await page.keyboard.press('Space');
    }
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Chegue mais perto'),{},{timeout:10000});
+   assert.equal(await page.locator('#nearby').textContent(),'Fora · esquerda');
    await page.getByRole('button',{name:'Reiniciar'}).click();
    await page.locator('canvas').waitFor();
    let cdp;
@@ -56,7 +64,8 @@ const assert=require('node:assert/strict');
    if(size.width<600) await pause.tap(); else await page.keyboard.press('p');
    assert.equal(await pause.getAttribute('aria-pressed'),'true');
    const paused={ore:await page.locator('#ore').textContent(),total:await page.locator('#total').textContent(),
-     combo:await page.locator('#combo').textContent(),laser:await page.locator('#laser').textContent()};
+     combo:await page.locator('#combo').textContent(),laser:await page.locator('#laser').textContent(),
+     nearby:await page.locator('#nearby').textContent()};
    assert(await page.getByRole('button',{name:'Minerar'}).isDisabled());
    assert(await page.getByRole('button',{name:'Direita'}).isDisabled());
    assert(await page.locator('#upgrade').isDisabled());

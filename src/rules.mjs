@@ -31,6 +31,31 @@ export function spawnOnAxis(size, radius, roll) {
 export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
+/** Find the same closest asteroid for the mining action and the read-only HUD. */
+export function nearestAsteroid(position, rocks) {
+  let rock = null;
+  let nearestDistance = Infinity;
+  for (const candidate of rocks) {
+    const d = distance(position, candidate);
+    if (d < nearestDistance) {
+      nearestDistance = d;
+      rock = candidate;
+    }
+  }
+  return { rock, distance: nearestDistance };
+}
+
+export function miningHint(position, nearest, range) {
+  if (!nearest.rock) return 'Sem asteroides';
+  if (inMiningRange(nearest.distance, range)) return 'Ao alcance';
+  // Screen Y increases downward; each 45° sector has an intuitive label.
+  const directions = ['direita', 'abaixo à direita', 'abaixo', 'abaixo à esquerda',
+    'esquerda', 'acima à esquerda', 'acima', 'acima à direita'];
+  const angle = Math.atan2(nearest.rock.y - position.y, nearest.rock.x - position.x);
+  const sector = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+  return 'Fora · ' + directions[sector];
+}
+
 export function inMiningRange(distanceValue, range) {
   return Number.isFinite(distanceValue) && Number.isFinite(range) && distanceValue >= 0 && range >= 0 && distanceValue <= range;
 }

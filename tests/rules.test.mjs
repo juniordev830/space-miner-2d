@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, keepOnAxis, spawnOnAxis, distance, inMiningRange, mineHit, canUpgrade } from '../src/rules.mjs';
+import { clamp, keepOnAxis, spawnOnAxis, distance, inMiningRange, mineHit, canUpgrade, nearestAsteroid, miningHint } from '../src/rules.mjs';
 
 test('clamp keeps ship inside valid bounds', () => {
   assert.equal(clamp(-4, 0, 50), 0);
@@ -44,4 +44,34 @@ test('asteroid spawning uses safe edges and spreads around small fields', () => 
   assert.deepEqual([0, 1].map(roll => spawnOnAxis(30, 35, roll)), [15, 15]);
   assert.throws(() => spawnOnAxis(120, -1, 0.5), RangeError);
   assert.throws(() => spawnOnAxis(120, 35, 2), RangeError);
+});
+
+test('nearest asteroid keeps the first rock on a tie and never modifies the field', () => {
+  const ship = Object.freeze({x: 0, y: 0});
+  const farther = Object.freeze({x: 10, y: 10});
+  const first = Object.freeze({x: 3, y: 4});
+  const second = Object.freeze({x: -3, y: 4});
+  const rocks = Object.freeze([farther, first, second]);
+  assert.deepEqual(nearestAsteroid(ship, rocks), {rock: first, distance: 5});
+  assert.equal(nearestAsteroid(ship, []).rock, null);
+});
+
+test('mining hint agrees with the extraction radius including its exact boundary', () => {
+  const ship = {x: 0, y: 0};
+  assert.equal(miningHint(ship, nearestAsteroid(ship, [{x: 115, y: 0}]), 115), 'Ao alcance');
+  assert.equal(miningHint(ship, nearestAsteroid(ship, [{x: 116, y: 0}]), 115), 'Fora · direita');
+  assert.equal(miningHint(ship, nearestAsteroid(ship, []), 115), 'Sem asteroides');
+});
+
+test('out-of-range asteroid hint supports all eight directions on screen', () => {
+  const ship = {x: 100, y: 100};
+  for (const [dx, dy, direction] of [
+    [200, 0, 'direita'], [200, 200, 'abaixo à direita'],
+    [0, 200, 'abaixo'], [-200, 200, 'abaixo à esquerda'],
+    [-200, 0, 'esquerda'], [-200, -200, 'acima à esquerda'],
+    [0, -200, 'acima'], [200, -200, 'acima à direita']
+  ]) {
+    const nearest = nearestAsteroid(ship, [{x: ship.x + dx, y: ship.y + dy}]);
+    assert.equal(miningHint(ship, nearest, 115), 'Fora · ' + direction);
+  }
 });
