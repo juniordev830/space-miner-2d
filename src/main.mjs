@@ -1,5 +1,5 @@
 import { Application, Container, Graphics } from 'pixi.js';
-import { keepOnAxis, spawnOnAxis, distance, inMiningRange, mineHit, canUpgrade } from './rules.mjs';
+import { keepOnAxis, spawnOnAxis, nearestAsteroid, miningHint, inMiningRange, mineHit, canUpgrade } from './rules.mjs';
 import { advanceCombo, awardMiningCombo, formatCombo, comboHudLabel } from './combo.mjs';
 import { createInput } from './input.mjs';
 import './style.css';
@@ -36,6 +36,7 @@ const oreEl = document.querySelector('#ore');
 const totalEl = document.querySelector('#total');
 const laserEl = document.querySelector('#laser');
 const comboEl = document.querySelector('#combo');
+const nearbyEl = document.querySelector('#nearby');
 const statusEl = document.querySelector('#status');
 const upgradeEl = document.querySelector('#upgrade');
 const pauseEl = document.querySelector('#pause');
@@ -44,11 +45,17 @@ const SHIP_SPEED = 4.1;
 const MINE_RANGE = 115;
 const GOAL = 25;
 
+function refreshMiningHint() {
+  const hint = miningHint(ship.position, nearestAsteroid(ship.position, rocks), MINE_RANGE);
+  if (nearbyEl.textContent !== hint) nearbyEl.textContent = hint;
+}
+
 function refreshHud(message) {
   oreEl.textContent = String(state.ore);
   totalEl.textContent = `${state.total} / ${GOAL}`;
   laserEl.textContent = `Nível ${state.laser}`;
   comboEl.textContent = comboHudLabel(state.combo);
+  refreshMiningHint();
   upgradeEl.disabled = state.complete || state.paused || !canUpgrade(state.ore);
   pauseEl.disabled = state.complete;
   pauseEl.setAttribute('aria-pressed', String(state.paused));
@@ -72,15 +79,7 @@ function createRock() {
 
 function mineNearest() {
   if (state.cooldown > 0 || state.complete || state.paused) return;
-  let closest = null;
-  let closestDistance = Infinity;
-  for (const rock of rocks) {
-    const d = distance(ship.position, rock);
-    if (d < closestDistance) {
-      closestDistance = d;
-      closest = rock;
-    }
-  }
+  const { rock: closest, distance: closestDistance } = nearestAsteroid(ship.position, rocks);
   if (!closest || !inMiningRange(closestDistance, MINE_RANGE)) {
     refreshHud('Chegue mais perto de um asteroide para minerar.');
     return;
@@ -181,8 +180,11 @@ for (const button of holdButtons) {
     // Keyboard/screen-reader activation is a single step.
     if (event.detail !== 0 || state.complete || state.paused) return;
     if (key === ' ') mineNearest();
-    else moveShip(key === 'arrowright' ? 1 : key === 'arrowleft' ? -1 : 0,
-                  key === 'arrowdown' ? 1 : key === 'arrowup' ? -1 : 0, 2);
+    else {
+      moveShip(key === 'arrowright' ? 1 : key === 'arrowleft' ? -1 : 0,
+               key === 'arrowdown' ? 1 : key === 'arrowup' ? -1 : 0, 2);
+      refreshMiningHint();
+    }
   });
 }
 upgradeEl.addEventListener('click', upgrade);
@@ -216,6 +218,7 @@ app.ticker.add((ticker) => {
       rock.y = keepOnAxis(rock.y, height, rock.radius);
       rock.view.position.set(rock.x, rock.y);
     }
+    refreshMiningHint();
   }
   if (state.complete || state.paused || document.hidden) return;
   const dt = Math.min(ticker.deltaTime, 2);
@@ -226,5 +229,6 @@ app.ticker.add((ticker) => {
   const dx = Number(input.active('d') || input.active('arrowright')) - Number(input.active('a') || input.active('arrowleft'));
   const dy = Number(input.active('s') || input.active('arrowdown')) - Number(input.active('w') || input.active('arrowup'));
   moveShip(dx, dy, dt);
+  if (dx !== 0 || dy !== 0) refreshMiningHint();
   if (input.active(' ')) mineNearest();
 });

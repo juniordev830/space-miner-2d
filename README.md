@@ -12,8 +12,9 @@
 - Melhoria de potência do laser (U), gastando cinco minérios.
 - Objetivo de coletar 25 minérios no total, opção para reiniciar (R) e pausa/continuação (P).
 - HUD separado do campo, controles por teclado, mouse e toque, e testes unitários das regras sem dependência do navegador.
+- Indicador textual do asteroide mais próximo: informa se já está ao alcance ou a direção na tela para se aproximar (oito direções).
 
-Use os botões direcionais, Minerar, Melhorar, Pausa e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, a missão pausa automaticamente e os comandos ativos são liberados. O retorno à janela não retoma a missão nem consome o tempo do combo; é necessário continuar explicitamente. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério. A pausa congela movimento, mineração, melhorias, cooldown e cronômetro do combo, mantendo todo o progresso. O botão tem estado acessível de alternância e os outros controles de jogo ficam desabilitados até retomar. Durante a pausa, o botão exibe **Retomar**, inclusive após perda de foco ou cancelamento do reinício; pressione P ou ative esse botão com toque, mouse, Espaço ou Enter quando estiver em foco. O nome acessível estável inclui ambas as ações e o estado pressionado informa a pausa. Ao retomar, pressione novamente os comandos de movimento/mineração; entradas anteriores são liberadas. Reiniciar continua disponível durante a pausa. Antes da conclusão, se já houve coleta, R ou Reiniciar solicita confirmação; o jogo pausa e cancelar mantém minério, combo e melhorias até retomar explicitamente. Antes da primeira coleta ou após concluir a missão, o reinício é imediato.
+Use os botões direcionais, Minerar, Melhorar, Pausa e Reiniciar na tela. É possível manter um botão direcional e Minerar pressionados por ponteiros diferentes; soltar/cancelar um ponteiro não cancela outro. Ao perder foco ou ocultar a página, a missão pausa automaticamente e os comandos ativos são liberados. O retorno à janela não retoma a missão nem consome o tempo do combo; é necessário continuar explicitamente. A missão concluída congela movimento, extração e melhorias até o reinício. Combine teclas com Ctrl, Alt ou Cmd sem acionar os comandos do jogo. Por exemplo, Ctrl+U não gasta minério. O indicador de proximidade usa a mesma seleção de asteroide e o mesmo limite inclusivo de alcance da mineração. Ao jogar por teclado ou toque, ele se atualiza sem consumir minério, sem mover a nave automaticamente e sem anúncios contínuos na região de status. A pausa congela movimento, mineração, melhorias, cooldown e cronômetro do combo, mantendo todo o progresso; o HUD reflete eventual redimensionamento do campo. O botão tem estado acessível de alternância e os outros controles de jogo ficam desabilitados até retomar. Durante a pausa, o botão exibe **Retomar**, inclusive após perda de foco ou cancelamento do reinício; pressione P ou ative esse botão com toque, mouse, Espaço ou Enter quando estiver em foco. O nome acessível estável inclui ambas as ações e o estado pressionado informa a pausa. Ao retomar, pressione novamente os comandos de movimento/mineração; entradas anteriores são liberadas. Reiniciar continua disponível durante a pausa. Antes da conclusão, se já houve coleta, R ou Reiniciar solicita confirmação; o jogo pausa e cancelar mantém minério, combo e melhorias até retomar explicitamente. Antes da primeira coleta ou após concluir a missão, o reinício é imediato.
 
 ### Executar
 Requer **Node.js 20.19+**:
@@ -33,12 +34,12 @@ npm run build
 
 O CI também exercita o pacote estático extraído em Chromium (telas de 320,
 390 e 1280 px), com entrada de toque simulada via protocolo do navegador
-e teclado, incluindo mineração, melhorias, pausa/continuação por teclado e toque, perda de foco simulada com combo preservado, vitória e confirmação/cancelamento do reinício. Não substitui
+e teclado, incluindo mineração, melhorias, pausa/continuação por teclado e toque, perda de foco simulada com combo preservado, direção do asteroide após afastar a nave, vitória e confirmação/cancelamento do reinício. Não substitui
 validação em hardware físico.
 
 ### Organização
 - `src/main.mjs`: cena PixiJS, entrada do usuário e loop principal.
-- `src/rules.mjs`: cálculos e regras independentes do renderizador.
+- `src/rules.mjs`: seleção do asteroide mais próximo, indicação de direção e regras independentes do renderizador.
 - `src/style.css`: HUD visual.
 - `tests/rules.test.mjs`: testes com o Node Test Runner.
 - `.github/workflows/ci.yml`: instalação pelo lockfile, auditoria, testes e build via GitHub Actions.
@@ -79,7 +80,7 @@ flowchart TD
         engine("Mineração e inventário<br/>src/mineracao.js")
         demo -->|"executa a simulação"| engine
     end
-    scene -->|"verifica alcance, colisão e melhorias"| mining
+    scene -->|"seleciona asteroide, verifica alcance e mostra direção"| mining
     scene -->|"calcula recompensas e atualiza a prévia"| combos
     class html,scene,css ui
     class mining,combos model

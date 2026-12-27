@@ -7,6 +7,7 @@ h1 { margin: 8px 0 22px; letter-spacing: .08em; font-size: 24px; }
 h1 span { color: #64e6ff; }
 .stat { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #21415b; padding: 12px 0; gap: 12px; font-size: 13px; }
 .stat strong { color: #6ce6ff; white-space: nowrap; }
+#nearby { white-space: normal; text-align: right; }
 #status { color: #c2f4fe; background: #123349; border-radius: 10px; padding: 10px; line-height: 1.4; font-size: 12px; min-height: 50px; }
 .help { color: #b6c9df; font-size: 12px; line-height: 1.9; }
 .help b { color: #fff; }
